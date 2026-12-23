@@ -8,8 +8,8 @@ import dagger.hilt.android.HiltAndroidApp
 import org.nepalscouts.rescuer.ptt.PttAudioService
 import org.nepalscouts.rescuer.tracking.RescueLocationService
 
-@HiltAndroidApp
-class RescuerApplication : Application() {
+@HiltAndroidApp(Application::class)
+class RescuerApplication : Hilt_RescuerApplication() {
     override fun onCreate() {
         super.onCreate()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

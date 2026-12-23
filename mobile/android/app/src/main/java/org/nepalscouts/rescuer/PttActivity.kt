@@ -25,8 +25,8 @@ import org.nepalscouts.rescuer.ptt.PttRepository
 import org.nepalscouts.rescuer.security.SecureSessionStore
 import javax.inject.Inject
 
-@AndroidEntryPoint
-class PttActivity : AppCompatActivity() {
+@AndroidEntryPoint(AppCompatActivity::class)
+class PttActivity : Hilt_PttActivity() {
     @Inject lateinit var ptt: PttRepository
 
     private lateinit var root: LinearLayout

@@ -2,10 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
-    id("com.google.dagger.hilt.android")
 }
-
-hilt { enableAggregatingTask = true }
 
 android {
     namespace = "org.nepalscouts.rescuer"
@@ -59,8 +56,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     implementation("com.zello:sdk:3.0.0")
-    implementation("com.google.dagger:hilt-android:2.57.2")
-    ksp("com.google.dagger:hilt-android-compiler:2.57.2")
+    // The push-to-talk library fixes this version. Its Gradle plugin needs a newer Android build tool,
+    // so the two Hilt classes name their generated base class themselves.
+    implementation("com.google.dagger:hilt-android:2.59.2")
+    ksp("com.google.dagger:hilt-android-compiler:2.59.2")
 
     testImplementation("junit:junit:4.13.2")
 }
