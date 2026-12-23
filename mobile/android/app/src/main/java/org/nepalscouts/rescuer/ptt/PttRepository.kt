@@ -1,11 +1,18 @@
 package org.nepalscouts.rescuer.ptt
 
 import com.zello.sdk.Zello
+import com.zello.sdk.ZelloAccountStatus
+import com.zello.sdk.ZelloAlertMessage
 import com.zello.sdk.ZelloChannel
 import com.zello.sdk.ZelloConnectionError
+import com.zello.sdk.ZelloContact
 import com.zello.sdk.ZelloCredentials
+import com.zello.sdk.ZelloImageMessage
 import com.zello.sdk.ZelloIncomingVoiceMessage
+import com.zello.sdk.ZelloLocationMessage
 import com.zello.sdk.ZelloOutgoingVoiceMessage
+import com.zello.sdk.ZelloState
+import com.zello.sdk.ZelloTextMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
@@ -136,4 +143,17 @@ class PttRepository @Inject constructor(
             error = error?.let { "Voice transmission failed: ${it.name}" }
         )
     }
+
+    override fun onWillReconnect(zello: Zello) {
+        _state.value = _state.value.copy(connected = false, connecting = true, transmitting = false)
+    }
+
+    // RescueGrid uses Zello for voice only. Text, positions and photos go through the rescue server.
+    override fun onStateChanged(sdk: Zello, state: ZelloState) = Unit
+    override fun onAccountStatusChanged(zello: Zello, status: ZelloAccountStatus?) = Unit
+    override fun onSelectedContactChanged(zello: Zello, contact: ZelloContact?) = Unit
+    override fun onIncomingAlertMessage(zello: Zello, message: ZelloAlertMessage) = Unit
+    override fun onIncomingImageMessage(message: ZelloImageMessage) = Unit
+    override fun onIncomingLocationMessage(zello: Zello, message: ZelloLocationMessage) = Unit
+    override fun onIncomingTextMessage(message: ZelloTextMessage) = Unit
 }
