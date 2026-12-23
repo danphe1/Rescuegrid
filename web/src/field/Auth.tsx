@@ -3,6 +3,7 @@ import { useLang } from '../shared/lang'
 import { compressPhoto } from '../shared/image'
 import { districts } from '../shared/districts'
 import { call, deviceLabel, tracker } from './api'
+import { InstallCard } from './Install'
 import { useAction } from './ui'
 import type { Field } from './useField'
 
@@ -21,6 +22,7 @@ export function Auth({ f, languageButton }: { f: Field; languageButton: React.Re
         <p className="eyebrow">NEPAL SCOUTS RESCUE</p>
         <h1>{mode === 'login' ? t('Rescuer Login', 'उद्धारकर्मी लगइन') : t('Join a rescue team', 'उद्धार टोलीमा दर्ता')}</h1>
         {f.notice && <div className="error-box">{f.notice}</div>}
+        <InstallCard />
         {mode === 'login' ? <Login f={f} /> : <Register f={f} />}
         <button type="button" className="linkbtn" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
           {mode === 'login' ? t('New rescuer? Register', 'नयाँ उद्धारकर्मी? दर्ता गर्नुहोस्') : t('Already registered? Sign in', 'दर्ता भइसकेको छ? लगइन गर्नुहोस्')}

@@ -1,6 +1,6 @@
 # Plan
 
-The order follows the master handover.
+The order follows the master handover. The owner's decision of 24 December 2026: the installable web app is the main product. Store apps come second.
 
 ## P0: before any production release
 | Step | State |
@@ -10,13 +10,14 @@ The order follows the master handover.
 | Real database structure, upgrade, backup and rollback test | Done on a copy with made-up data |
 | Sign-in, roles, organizations, table rights | Done, tested |
 | GPS, SOS, offline queue | Done in the web app, tested in a browser |
+| Install button, own icons for Responder and Command, screen stays on during a mission | Done, tested in a browser |
 | Push alerts | Built. A real phone has not received one yet. |
 | Staging | Online with made-up data |
 | Backup of the live database | Needs the owner's go-ahead at release time |
 
 ## P1: next
 1. Test on real phones: Android web app, native app, lost signal, locked screen, low battery.
-2. Decide which Android app goes to the Play Store. The wrapper is nearer to release. The native app is the only one that can track with the screen off.
+2. Decide from those tests if the native Android app is needed. An installed web app records positions only while it is on the screen. The native app is meant to record with the screen off.
 3. Move photos out of the database into private storage with short-lived links.
 4. Retention periods for positions, photos and case reports, agreed with the owner.
 5. Alerts to administrators on unusual exports and repeated failed sign-ins.

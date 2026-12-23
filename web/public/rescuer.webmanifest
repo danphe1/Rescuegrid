@@ -4,7 +4,7 @@
   "short_name": "Rescuer",
   "description": "Field app for approved rescuers: mission status, safety check, SOS and position during a mission.",
   "start_url": "/rescuer",
-  "scope": "/",
+  "scope": "/rescuer",
   "display": "standalone",
   "background_color": "#f4f7f5",
   "theme_color": "#063e2a",

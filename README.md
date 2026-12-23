@@ -1,6 +1,6 @@
 # RescueGrid
 
-GPS tracking, SOS and coordination for rescue teams. One repository for the server, both web apps, the Android apps and the public pages.
+GPS tracking, SOS and coordination for rescue teams. The main product is the installable web app; the Android apps are optional. One repository for the server, both web apps, the Android apps and the public pages.
 
 | Folder | What it holds |
 | --- | --- |

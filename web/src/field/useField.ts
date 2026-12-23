@@ -27,6 +27,7 @@ export function useField() {
   const [gpsError, setGpsError] = useState('')
   const [lastFix, setLastFix] = useState<LivePosition | null>(null)
   const [route, setRoute] = useState<LivePosition[]>([])
+  const [keepAwake, setAwake] = useState(() => localStorage.getItem('rr_keep_awake_v1') !== '0')
   const [lowData, setLow] = useState(() => localStorage.getItem('rr_low_data_v1') === '1')
   const session = useRef<Session | null>(null)
   const current = useRef<RescuerStatus | null>(null)
@@ -219,6 +220,19 @@ export function useField() {
     return () => navigator.geolocation.clearWatch(id)
   }, [tracking, addFix])
 
+  // A web app records only while it is on the screen, so the screen must not switch itself off during a mission.
+  useEffect(() => {
+    if (!tracking || !keepAwake || !navigator.wakeLock) return
+    let lock: WakeLockSentinel | null = null, ended = false
+    const hold = () => {
+      if (document.visibilityState !== 'visible' || (lock && !lock.released)) return
+      navigator.wakeLock.request('screen').then((l) => { if (ended) void l.release(); else lock = l }, () => { /* The phone refuses when the battery is low. */ })
+    }
+    hold()
+    document.addEventListener('visibilitychange', hold)
+    return () => { ended = true; document.removeEventListener('visibilitychange', hold); void lock?.release() }
+  }, [tracking, keepAwake])
+
   const sos = useCallback(async () => {
     const ok = await record('SOS', { action: 'sos', ...freshPosition() })
     void locate()
@@ -226,7 +240,8 @@ export function useField() {
   }, [freshPosition, locate, record])
 
   return {
-    boot, status: view, queue, online, notice, setNotice, gpsError, lastFix, route, tracking, lowData,
+    boot, status: view, queue, online, notice, setNotice, gpsError, lastFix, route, tracking, lowData, keepAwake,
+    setKeepAwake: (v: boolean) => { localStorage.setItem('rr_keep_awake_v1', v ? '1' : '0'); setAwake(v) },
     setLowData: (v: boolean) => { localStorage.setItem('rr_low_data_v1', v ? '1' : '0'); setLow(v) },
     token: () => session.current?.token || '', record, freshPosition, sos, locate, flush, refresh, signIn, signOut,
     retry: async (i: QueueItem) => { await putItem({ ...i, state: 'queued', error: undefined }); await reload(); void flush() },

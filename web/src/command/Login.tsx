@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useAction } from '../field/ui'
+import { useInstall } from '../shared/install'
 import { enroll, login, logout, recover, session, setPassword, verifyCode } from './api'
 
 const Frame = ({ title, children }: { title: string; children: React.ReactNode }) =>
   <div className="cc-auth"><section><div className="cc-logo">NS</div><small>NEPAL SCOUTS</small><h1>{title}</h1>{children}</section></div>
 
 export function Login({ ready, note }: { ready: () => void; note: string }) {
-  const [email, setEmail] = useState(''), [password, setPw] = useState(''), [keep, setKeep] = useState(false), [sent, setSent] = useState(''), a = useAction()
+  const [email, setEmail] = useState(''), [password, setPw] = useState(''), [keep, setKeep] = useState(false), [sent, setSent] = useState(''), a = useAction(), app = useInstall()
   return (
     <Frame title="Rescue Command">
       <form onSubmit={(e) => { e.preventDefault(); void a.run(async () => { await login(email, password, keep); ready() }) }}>
@@ -17,6 +18,7 @@ export function Login({ ready, note }: { ready: () => void; note: string }) {
         <button className="cc-primary" disabled={a.busy}>{a.busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
       <button type="button" className="cc-link" disabled={a.busy} onClick={() => void a.run(async () => { if (!email) throw new Error('Enter your email first.'); await recover(email); setSent('If this email has an account, a link to set a new password is on its way.') })}>Forgot password?</button>
+      {app.way === 'button' && <button type="button" className="cc-link" onClick={() => void app.install()}>Install Rescue Command on this device</button>}
     </Frame>
   )
 }

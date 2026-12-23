@@ -6,6 +6,7 @@ import type { Json } from '../shared/http'
 import { call, tracker } from './api'
 import { BLOOD, goodPin, PhotoInput } from './Auth'
 import type { Screen } from './FieldApp'
+import { InstallCard } from './Install'
 import { enablePush, pushState, type PushState } from './push'
 import { SosHoldButton } from './SosHoldButton'
 import { ago, gpsHealth, onMission, sosView, withPending } from './state'
@@ -95,6 +96,7 @@ export function Home({ f, s, go }: P & { go: (x: Screen) => void }) {
         <Shield /><span><b>{t('I AM SAFE', 'म सुरक्षित छु')}</b><small>{safePending ? t('Saved. Not sent yet.', 'सुरक्षित। अझै पठाइएको छैन।') : s.safe_due_at && onMission(s) ? `${t('Next check', 'अर्को जाँच')}: ${time(s.safe_due_at)}` : t('For use during a mission', 'मिसनको समयमा प्रयोग गर्नुहोस्')}</small></span>
       </button>
       <SosHoldButton onConfirm={() => { void f.sos(); go('sos') }} />
+      <InstallCard canHide />
       <div className="utility-row">
         <button type="button" onClick={() => go('records')}><Cloud />{t('Unsent records', 'पठाउन बाँकी')} · {f.queue.length}</button>
         <button type="button" onClick={() => go('tracking')}><Battery />{t('Tracking and alerts', 'ट्र्याकिङ र सूचना')}</button>
@@ -251,6 +253,7 @@ export function Tracking({ f, s }: P) {
       {push === 'off' && <button type="button" className="primary" disabled={a.busy} onClick={() => void a.run(async () => setPush(await enablePush(f.token())))}>{t('Turn on alerts', 'सूचना चालु गर्नुहोस्')}</button>}
       {a.errorBox}
       <label className="check"><input type="checkbox" checked={f.lowData} onChange={(e) => f.setLowData(e.target.checked)} /><span>{t('Low data mode: a position each minute, sent every 2 minutes. An SOS is always sent at once.', 'कम डाटा मोड: प्रति मिनेट एक स्थान, हरेक २ मिनेटमा पठाइन्छ। SOS तुरुन्तै पठाइन्छ।')}</span></label>
+      <label className="check"><input type="checkbox" checked={f.keepAwake} onChange={(e) => f.setKeepAwake(e.target.checked)} /><span>{t('Keep the screen on during a mission. Without this, the phone locks itself and tracking stops. It uses more battery.', 'मिसनमा स्क्रिन खुला राख्ने। नत्र फोन लक भई ट्र्याकिङ रोकिन्छ। यसले ब्याट्री बढी खान्छ।')}</span></label>
       <div className="privacy"><Shield /><p>{t('Your position is recorded only during a mission or an open SOS. This web app cannot record while the phone screen is off or another app is in front. Keep it open during a mission.', 'तपाईंको स्थान मिसन वा SOS को समयमा मात्र रेकर्ड हुन्छ। स्क्रिन बन्द हुँदा वा अर्को एप खोल्दा यो वेब एपले रेकर्ड गर्न सक्दैन। मिसनमा यसलाई खुला राख्नुहोस्।')}</p></div>
     </Page>
   )
@@ -271,6 +274,7 @@ export function Profile({ f, s }: P) {
   return (
     <Page title={t('Profile', 'प्रोफाइल')}>
       <Card><Detail k={t('Name', 'नाम')} v={s.rescuer_name} /><Detail k={t('Phone', 'फोन')} v={s.phone} /><Detail k={t('Team', 'टोली')} v={s.team?.name} /></Card>
+      <InstallCard />
       {done && <div className="ok-box" role="status">{done}</div>}{a.errorBox}
       {s.approval_status === 'approved' && <>
         <form onSubmit={(e) => { e.preventDefault(); void save(() => update(v)) }}>

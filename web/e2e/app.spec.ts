@@ -231,3 +231,54 @@ async function totp(secret: string) {
   const h = new Uint8Array(await crypto.subtle.sign('HMAC', key, msg.buffer)), o = h[19] & 15
   return String((((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1e6).padStart(6, '0')
 }
+
+test('Responder and Command can both be installed, each as its own app', async ({ page }) => {
+  for (const [path, name] of [['/rescuer', 'Nepal Scouts Rescue'], ['/command', 'Rescue Command']]) {
+    await page.goto(path)
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+    const cdp = await page.context().newCDPSession(page)
+    await expect.poll(async () => JSON.parse((await cdp.send('Page.getAppManifest')).data || '{}').name).toBe(name)
+    // Chrome itself says why a page cannot be installed. A private window is the test's own limit.
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors')
+    expect(installabilityErrors.map((e) => e.errorId).filter((id) => id !== 'in-incognito')).toEqual([])
+  }
+})
+
+test('the install button uses the offer of the browser and goes away once installed', async ({ page }) => {
+  await page.goto('/rescuer')
+  await expect(page.getByText('Open this page in Chrome.')).toBeVisible()
+  await page.evaluate(() => {
+    const e = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: async () => { document.body.dataset.prompted = '1' }, userChoice: Promise.resolve({ outcome: 'accepted' }) })
+    dispatchEvent(e)
+  })
+  await page.getByRole('button', { name: 'Install app' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-prompted', '1')
+  await expect(page.getByRole('button', { name: 'Install app' })).toBeHidden()
+})
+
+test('an iPhone gets the steps for the home screen', async ({ browser }) => {
+  const p = await (await browser.newContext({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1', viewport: { width: 390, height: 844 } })).newPage()
+  await p.goto('/rescuer')
+  await expect(p.getByText('Tap "Add to Home Screen".')).toBeVisible()
+})
+
+test('the screen stays on only during a mission, and only if wanted', async ({ browser }) => {
+  const r = await rescuer(admin), p = await phone(browser)
+  await p.addInitScript(() => {
+    const w = window as unknown as { locks: number }; w.locks = 0
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => { w.locks++; const l = { released: false, release: async () => { if (!l.released) { l.released = true; w.locks-- } } }; return l } } })
+  })
+  const locks = () => p.evaluate(() => (window as unknown as { locks: number }).locks)
+  await openField(p, r)
+  expect(await locks()).toBe(0)
+  await p.getByRole('button', { name: 'Start mission now' }).click()
+  await expect.poll(locks).toBe(1)
+  await p.getByRole('button', { name: 'Tracking and alerts' }).click()
+  await p.getByText('Keep the screen on during a mission').click()
+  await expect.poll(locks).toBe(0)
+  await p.getByText('Keep the screen on during a mission').click()
+  await expect.poll(locks).toBe(1)
+  await p.goto('/rescuer')
+  await p.getByRole('button', { name: 'End mission' }).click()
+  await expect.poll(locks).toBe(0)
+})

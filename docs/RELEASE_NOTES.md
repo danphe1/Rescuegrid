@@ -1,5 +1,11 @@
 # Release notes: 2.0.0, staging only
 
+**Installable web app, the main app from now on**
+- Responder and Command install from the browser, each with its own name and icon. No app store is needed.
+- Responder shows an install button on Android and Windows, and the steps for the home screen on an iPhone.
+- The screen stays on during a mission, so that tracking goes on. This can be switched off.
+- **Limit:** a web app cannot record positions while the screen is off or another app is in front.
+
 **Responder**
 - Works without a connection: SOS, mission steps, positions, check-ins, messages, reports and photos wait on the phone, encrypted, and are sent later.
 - An SOS shows four states: saved on this phone, received, seen by Command, resolved.

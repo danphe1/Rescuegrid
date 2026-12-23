@@ -8,6 +8,8 @@
 | Overwritten branches in the old repositories | | FAIL | Audit | Owner secures GitHub, then restore |
 | Registration, approval, hold, revoke | `web/src/field`, `rescue-registration-api` | VERIFIED_PASS | Server, browser, staging | |
 | Reset of a forgotten rescuer code | Command removes the old registration | PARTIAL | Server test | SMS or email code later |
+| Installable web app, Responder and Command | `Install.tsx`, `install.ts`, `*.webmanifest` | VERIFIED_PASS | Chrome's own install check, browser tests | Install on a real Android phone and iPhone |
+| Screen stays on during a mission | `useField.ts` | IMPLEMENTED_UNTESTED | Browser test with a stand-in for the phone's function | Real phone, battery use |
 | Mission steps | `rescue_apply_event` | VERIFIED_PASS | Server, browser, staging | |
 | Position to map, stale and lost marks | `rescue_ingest_locations`, `CommandMap.tsx` | VERIFIED_PASS | Server, browser, staging | Real phone |
 | Tracking with the screen off | `mobile/android` | IMPLEMENTED_UNTESTED | Unit tests of the queue rules | Real phone |
@@ -29,7 +31,7 @@
 | Map groups for many markers | `CommandMap.tsx` | MISSING | | P2 |
 | Push-to-talk | `mobile/android` | UNKNOWN | Not changed | Zello account |
 | Play Store wrapper | `mobile/android-play-wrapper` | IMPLEMENTED_UNTESTED | CI build | Address check file and signing key |
-| iOS | | MISSING | See `MASTER_PLAN.md` | Owner decides |
+| iOS | | MISSING | Installable web app instead, see `MASTER_PLAN.md` | Owner decides |
 | Production release | | MISSING | Steps in `RUNBOOK.md` | Owner's approval |
 
 Owner of every open row: the project owner, unless the plan names someone else.
