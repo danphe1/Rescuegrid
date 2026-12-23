@@ -30,6 +30,8 @@ class SecureSessionStore(context: Context) {
     fun saveDeviceToken(token: String) = put("token", "iv", token)
     fun deviceToken(): String? = get("token", "iv")
     fun saveStatus(json: String) = put("status", "status_iv", json)
+    fun savePttPassword(password: String) = put("ptt", "ptt_iv", password)
+    fun pttPassword(): String? = get("ptt", "ptt_iv")
     fun savedStatus(): String? = get("status", "status_iv")
 
     private fun put(name: String, ivName: String, value: String) {

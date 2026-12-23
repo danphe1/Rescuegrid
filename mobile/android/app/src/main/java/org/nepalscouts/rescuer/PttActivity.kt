@@ -22,6 +22,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.nepalscouts.rescuer.ptt.PttAudioService
 import org.nepalscouts.rescuer.ptt.PttRepository
+import org.nepalscouts.rescuer.security.SecureSessionStore
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -183,7 +184,10 @@ class PttActivity : AppCompatActivity() {
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         val network = prefs.getString("network", "").orEmpty()
         val user = prefs.getString("user", "").orEmpty()
-        val pass = prefs.getString("password", "").orEmpty()
+        val store = SecureSessionStore(this)
+        // An earlier build kept the password in plain text.
+        prefs.getString("password", null)?.let { store.savePttPassword(it); prefs.edit().remove("password").apply() }
+        val pass = store.pttPassword().orEmpty()
         if (network.isNotBlank() && user.isNotBlank() && pass.isNotBlank()) ptt.connect(network, user, pass) else showConnectionDialog()
     }
 
@@ -196,12 +200,13 @@ class PttActivity : AppCompatActivity() {
         box.addView(network); box.addView(user); box.addView(pass)
         AlertDialog.Builder(this)
             .setTitle("Connect RescueGrid PTT")
-            .setMessage("Use the Zello Work account assigned to this responder. Credentials remain on this device for v1.")
+            .setMessage("Use the Zello Work account assigned to this responder. The password stays on this phone, encrypted, until you log out.")
             .setView(box)
             .setPositiveButton("Connect") { _, _ ->
                 val n = network.text.toString().trim(); val u = user.text.toString().trim(); val p = pass.text.toString()
                 if (n.isBlank() || u.isBlank() || p.isBlank()) return@setPositiveButton toast("Network, username and password are required.")
-                prefs.edit().putString("network", n).putString("user", u).putString("password", p).apply()
+                prefs.edit().putString("network", n).putString("user", u).apply()
+                SecureSessionStore(this).savePttPassword(p)
                 ptt.connect(n, u, p)
             }
             .setNeutralButton("Disconnect") { _, _ -> ptt.disconnect() }
