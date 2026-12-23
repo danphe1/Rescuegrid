@@ -62,6 +62,9 @@ dependencies {
     // The push-to-talk library fixes this version. Its Gradle plugin needs a newer Android build tool,
     // so the two Hilt classes name their generated base class themselves.
     implementation("com.google.dagger:hilt-android:2.59.2")
+    // Hilt must see this class of the push-to-talk library. The app itself does not use Firebase.
+    implementation(platform("com.google.firebase:firebase-bom:34.12.0"))
+    implementation("com.google.firebase:firebase-messaging")
     // KSP cannot read some nested classes of the push-to-talk library, so Hilt uses the Java processor.
     kapt("com.google.dagger:hilt-android-compiler:2.59.2")
 

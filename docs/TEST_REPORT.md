@@ -1,6 +1,6 @@
 # Test report
 
-23 December 2026. Commit `138de4c`, unless a row says otherwise. All data was made up. Logs of the CI rows are in the "Checks" tab of pull request 1.
+23 December 2026. Commit `2dc7ae5` for the web app and `138de4c` for the server, unless a row says otherwise. All data was made up. Logs of the CI rows are in the "Checks" tab of pull request 1.
 
 | Test | Command | Result |
 | --- | --- | --- |
@@ -14,7 +14,9 @@
 | Load check, local | `scripts/stack/load.sh` | 300 phones for 30 seconds: 2,999 positions sent, 2,999 stored, 0 errors. Position upload: 95% within 42 ms. Command view: 95% within 311 ms. This says nothing about the capacity of Supabase. |
 | Upgrade, backup, restore, rollback | `scripts/stack/migration_test.sh` | 9 of 9, on a copy of the live structure |
 | Staging server | action `smoke` of `staging-ops` | 25 of 25 |
-| Staging website | workflow "Staging check" | 5 of 5: both apps reach the server, Responder opens offline, a map tile loads, security headers |
+| Staging website | workflow "Staging check" | 6 of 6: both apps reach the server and can be installed, Responder opens offline, a map tile loads, security headers |
+| Play Store wrapper | CI job "android" | Builds, unsigned |
+| Native Android app | CI job "android" | FAIL: does not build yet. The push-to-talk library and Hilt do not fit together. |
 
 ## What the browser tests cover
 Registration and approval; a mission from assignment to end with positions on the map; an SOS without a connection that survives a restart and arrives once; a failing server that never looks like success; a slow photo that does not hold back an SOS; an SOS button let go too early; an alert to one team with its acknowledgement; the hand-over from the previous Responder page; roles and CSV export; sign-out; MFA setup; Chrome's own check that both apps can be installed; the install button and the iPhone steps; the screen that stays on only during a mission; all pages at 390, 430, 768, 1024 and 1440 pixels.
