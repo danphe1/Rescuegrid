@@ -12,7 +12,7 @@
 | Screen stays on during a mission | `useField.ts` | IMPLEMENTED_UNTESTED | Browser test with a stand-in for the phone's function | Real phone, battery use |
 | Mission steps | `rescue_apply_event` | VERIFIED_PASS | Server, browser, staging | |
 | Position to map, stale and lost marks | `rescue_ingest_locations`, `CommandMap.tsx` | VERIFIED_PASS | Server, browser, staging | Real phone |
-| Tracking with the screen off | `mobile/android` | FAIL | Written, but the app does not build in CI yet | Fix the build, then a real phone |
+| Tracking with the screen off | `mobile/android` | IMPLEMENTED_UNTESTED | Unit tests, lint and build in CI | Real phone |
 | Offline queue | `web/src/field/sync.ts` | VERIFIED_PASS | Unit, browser | |
 | SOS with acknowledge, resolve, escalation | `rescue_sos_transition` | VERIFIED_PASS | Server, browser, staging | Real phone |
 | Messages, team alerts, acknowledgement | `rescue-command-api` | VERIFIED_PASS | Server, browser | |

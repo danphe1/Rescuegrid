@@ -16,7 +16,7 @@
 | Staging server | action `smoke` of `staging-ops` | 25 of 25 |
 | Staging website | workflow "Staging check" | 6 of 6: both apps reach the server and can be installed, Responder opens offline, a map tile loads, security headers |
 | Play Store wrapper | CI job "android" | Builds, unsigned |
-| Native Android app | CI job "android" | FAIL: does not build yet. The push-to-talk library and Hilt do not fit together. |
+| Native Android app | CI job "android" | Unit tests, lint and staging build pass at commit `3d0478d`. Not run on a phone. |
 
 ## What the browser tests cover
 Registration and approval; a mission from assignment to end with positions on the map; an SOS without a connection that survives a restart and arrives once; a failing server that never looks like success; a slow photo that does not hold back an SOS; an SOS button let go too early; an alert to one team with its acknowledgement; the hand-over from the previous Responder page; roles and CSV export; sign-out; MFA setup; Chrome's own check that both apps can be installed; the install button and the iPhone steps; the screen that stays on only during a mission; all pages at 390, 430, 768, 1024 and 1440 pixels.
