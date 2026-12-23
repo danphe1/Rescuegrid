@@ -1,30 +1,23 @@
-# Nepal Scouts Rescuer — Native Android
+# Native Android app
 
-This directory is the Google Play mobile application foundation. It is not the web/PWA client.
+Package `org.nepalscouts.rescuer`. It is separate from the Play Store wrapper in `../android-play-wrapper`, which opens the web app.
 
-## Compatibility
-- minSdk 23: Android 6.0+
-- targetSdk 36: Android 16 / current Google Play new-app requirement as of 2026-08-31
-- Java 17 / Kotlin
+- Android 7 or newer (the push-to-talk library needs it), target Android 16, Java 17, Kotlin.
+- A debug build installs beside the real app as `.staging` and talks to the staging server. Only a release build talks to the live server.
 
-## Foreground rescue tracking
-Tracking starts only from a visible active-mission action after location permission is granted. `RescueLocationService` runs as a location foreground service with a persistent notification. It does not auto-track OFF_DUTY users or auto-start at boot.
+```
+gradle -p mobile/android :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
 
-Every location is inserted into Room before network delivery. WorkManager sends compact batches to `rescue-tracker-api`; original capture timestamps and client event IDs are retained for deduplication.
+## How records reach the server
+- SOS, mission steps, check-ins, messages, positions and photos are stored in Room first. Each keeps its own `client_event_id`, so sending one twice stores it once.
+- The app says "received" only after the server confirmed it. An SOS is retried without end. A step that the server refuses stays visible as refused.
+- Being offline never signs anyone out. The last status is kept, encrypted with a key from the Android Keystore.
+- Low Data Mode is on by default: a position about every 30 seconds, uploads in batches of up to 80, photos on Wi-Fi only.
 
-## Low Data Mode
-Low Data Mode is ON by default for field use:
-- GPS remains captured locally every ~30 seconds while active.
-- Android may batch callbacks for up to ~2 minutes to reduce wakeups.
-- Network uploads are compact JSON batches of up to 80 points.
-- GPS capture continues when the network is unavailable.
-- Map tiles are not part of the tracking service and should only load when the rescuer opens Map.
-- Media should be queued locally and require explicit upload / suitable connectivity in the full native UI.
+## Tracking
+Tracking starts only from a visible mission step, after the location permission. It stops when the mission ends, also when Command ends it.
+If Android stops the service and does not let it return, a notification tells the rescuer.
 
-Standard mode captures approximately every 15 seconds and permits more frequent delivery.
-
-## Security
-The approved-device token is encrypted with Android Keystore AES/GCM before being stored locally. No Supabase service-role credential belongs in the app.
-
-## Remaining native application work
-The service layer is designed to be called by the full approved native Rescuer UI: login/device approval, five-action Home, Mission, Map, Check In, Message, SOS, Activity, Profile, Tracking/Privacy, and Offline Sync. Command remains a coordinator application and does not need continuous foreground GPS.
+## Not verified
+No build of this version has run on a real phone yet. See `docs/TEST_REPORT.md`.

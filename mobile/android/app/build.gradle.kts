@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId = "org.nepalscouts.rescuer"
-        minSdk = 23
+        minSdk = 24 // The push-to-talk library needs Android 7.
         targetSdk = 36
         versionCode = 2
         versionName = "1.1.0"

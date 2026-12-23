@@ -82,7 +82,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLogin(message: String? = null) {
         current = null; root.removeAllViews(); title("RescueGrid Responder")
-        text("Native field app · Android 6+ · Low Data ready", 14f)
+        text("Native field app · Android 7+ · Low Data ready", 14f)
         if (!message.isNullOrBlank()) text(message, 14f, Color.rgb(180, 35, 35))
         val phone = EditText(this).apply { hint = "Phone number"; inputType = android.text.InputType.TYPE_CLASS_PHONE }
         val pin = EditText(this).apply { hint = "Rescuer code"; inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD }

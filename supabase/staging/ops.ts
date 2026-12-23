@@ -108,7 +108,7 @@ async function smoke(sql: Any) {
   is("the staging site may call the server", await cors(staging.ALLOWED_ORIGINS), staging.ALLOWED_ORIGINS);
   is("another site may not", await cors("https://example.org"), null);
   await sql`update rescue_organizations set active = false where slug like ${slug + "%"}`;
-  await sql`delete from auth.users where email like ${slug + "%"}`;
+  await sql`update rescue_memberships set active = false where email like ${slug + "%"}`;
   return { passed: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok) , total: results.length };
 }
 
