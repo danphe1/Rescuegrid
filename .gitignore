@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+.gradle/
+build/
+local.properties
+*.jks
+*.keystore
+*.p12
+*.aab
+*.apk
+.vscode/
