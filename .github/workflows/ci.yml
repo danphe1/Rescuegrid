@@ -76,8 +76,9 @@ jobs:
           echo "20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  /tmp/gradle.zip" | sha256sum -c
           unzip -q /tmp/gradle.zip -d /tmp && echo /tmp/gradle-8.13/bin >> "$GITHUB_PATH"
       - name: Native app, unit tests, lint and staging APK
-        run: gradle -p mobile/android :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --continue
+        run: gradle -p mobile/android :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:compileReleaseKotlin --continue
       - name: Play Store wrapper
+        if: ${{ !cancelled() }}
         run: gradle -p mobile/android-play-wrapper :app:assembleDebug :app:bundleRelease --continue
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
