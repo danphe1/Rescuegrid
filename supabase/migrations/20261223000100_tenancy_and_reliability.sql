@@ -217,12 +217,14 @@ begin
   get diagnostics v_valid = row_count;
 
   -- A point belongs to the mission that was running when it was captured.
+  -- Supabase refuses an UPDATE without WHERE, so these name a condition that is always true.
   update pg_temp._pts t set mission_id = coalesce(
       (select m.id from public.rescue_missions m
         where m.device_id = p_device and t.recorded_at >= m.started_at - interval '5 minutes'
           and t.recorded_at <= coalesce(m.ended_at, 'infinity') + interval '5 minutes'
-        order by m.started_at desc limit 1), v_active);
-  update pg_temp._pts set allowed = mission_id is not null or v_sos;
+        order by m.started_at desc limit 1), v_active)
+    where t.recorded_at is not null;
+  update pg_temp._pts set allowed = mission_id is not null or v_sos where recorded_at is not null;
   select count(*) into v_matched from pg_temp._pts where allowed;
 
   insert into public.rescue_locations(device_id, mission_id, recorded_at, latitude, longitude, accuracy, battery,

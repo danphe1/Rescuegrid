@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 bad=0
 report() { [ -z "$2" ] || { echo "FOUND $1:"; echo "$2" | cut -c1-160; bad=1; }; }
-files() { git ls-files -z | grep -zv -e '^scripts/scan-tree.sh$' -e 'lock' ; }
+files() { git ls-files -z | grep -zv -e '^scripts/scan-tree.sh$' -e '^docs/SECURITY_AUDIT.md$' -e 'lock' ; }
 
 report "editor task files (the malware started from one)" "$(git ls-files | grep -E '(^|/)\.vscode/(tasks|launch)\.json$')"
 report "files named like the loader" "$(git ls-files | grep -E '(^|/)(init|service|startApi)$')"

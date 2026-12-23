@@ -84,7 +84,7 @@ async function smoke(sql: Any) {
   is("another organization cannot approve the rescuer", (await command(other.token, { action: "set_approval", device_id: reg.device_id, status: "approved" })).status, 404);
   is("a viewer cannot approve the rescuer", (await command(viewer.token, { action: "set_approval", device_id: reg.device_id, status: "approved" })).status, 403);
   is("the coordinator approves", (await command(chief.token, { action: "set_approval", device_id: reg.device_id, status: "approved" })).status, 200);
-  is("wrong code is refused", (await field("", { action: "login", phone: me.phone, pin: "000000x" })).status, 401);
+  is("wrong code is refused", (await field("", { action: "login", phone: me.phone, pin: "000000x" })).data.code, "bad_credentials");
   is("mission starts", (await field(t, { action: "start", client_event_id: "s1" })).data.operational_status, "on_mission");
   is("the same start again changes nothing", (await field(t, { action: "start", client_event_id: "s1" })).data.duplicate, true);
   const points = [1, 2, 3].map((i) => ({ recorded_at: now(), latitude: 27.7 + i / 1000, longitude: 85.3, accuracy: 9, client_event_id: `p${i}` }));

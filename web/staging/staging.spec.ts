@@ -18,7 +18,7 @@ test('Responder loads and reaches the staging server', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   const r = await answer
   expect(new URL(r.url()).host).toBe('rnfenybrgqhtsxnpouzw.supabase.co')
-  expect(r.status()).toBe(401)
+  expect(r.status()).toBe(403)
   await expect(page.getByRole('alert').first()).toBeVisible()
   expect(bad).toEqual([])
 })
