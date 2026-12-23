@@ -15,11 +15,23 @@ android {
         applicationId = "org.nepalscouts.rescuer"
         minSdk = 23
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "TRACKER_API_URL", "\"https://fkxbohbrfotbwmqalzyw.supabase.co/functions/v1/rescue-tracker-api\"")
         buildConfigField("String", "PTT_COMMAND_CHANNEL", "\"RescueGrid Command\"")
+    }
+
+    // Debug builds talk to staging and install beside the real app. Only a release build talks to the live server.
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".staging"
+            versionNameSuffix = "-staging"
+            buildConfigField("String", "TRACKER_API_URL", "\"https://rnfenybrgqhtsxnpouzw.supabase.co/functions/v1/rescue-tracker-api\"")
+        }
+        release {
+            isMinifyEnabled = false
+            buildConfigField("String", "TRACKER_API_URL", "\"https://fkxbohbrfotbwmqalzyw.supabase.co/functions/v1/rescue-tracker-api\"")
+        }
     }
 
     buildFeatures { buildConfig = true; viewBinding = true }
@@ -46,6 +58,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     implementation("com.zello:sdk:3.0.0")
-    implementation("com.google.dagger:hilt-android:2.59.2")
-    ksp("com.google.dagger:hilt-android-compiler:2.59.2")
+    implementation("com.google.dagger:hilt-android:2.56.2")
+    ksp("com.google.dagger:hilt-android-compiler:2.56.2")
+
+    testImplementation("junit:junit:4.13.2")
 }

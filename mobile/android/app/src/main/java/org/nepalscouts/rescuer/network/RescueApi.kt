@@ -8,6 +8,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import org.nepalscouts.rescuer.BuildConfig
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 data class CommandMessage(
@@ -33,6 +34,9 @@ data class RescueStatus(
     val messages: List<CommandMessage> = emptyList()
 )
 
+/** status 0 means that no answer arrived, so the server may or may not have the request. */
+class ApiException(val status: Int, val code: String?, message: String) : Exception(message)
+
 data class LoginResult(val token: String, val status: RescueStatus)
 
 class RescueApi {
@@ -42,20 +46,23 @@ class RescueApi {
         val body = JSONObject().put("action", "login").put("phone", phone.trim()).put("pin", pin.trim()).put("device_label", "Android Rescuer")
         val json = post(body, null)
         val token = json.optString("device_token")
-        if (token.isBlank()) throw IllegalStateException(json.optString("error", "Login failed"))
+        if (token.isBlank()) throw ApiException(0, null, json.optString("error", "Login failed"))
         LoginResult(token, parseStatus(json))
     }
 
-    suspend fun status(token: String): RescueStatus = withContext(Dispatchers.IO) { parseStatus(post(JSONObject().put("action", "status"), token)) }
-
-    suspend fun event(token: String, event: String, note: String? = null): RescueStatus = withContext(Dispatchers.IO) {
-        val body = JSONObject().put("action", event).put("event", event)
-        if (!note.isNullOrBlank()) body.put("note", note)
-        parseStatus(post(body, token))
+    suspend fun status(token: String, keep: (String) -> Unit = {}): RescueStatus = withContext(Dispatchers.IO) {
+        val json = post(JSONObject().put("action", "status"), token)
+        // The profile holds a photo that no native screen uses.
+        json.remove("profile")
+        keep(json.toString())
+        parseStatus(json)
     }
 
+    /** The last status that was saved on the phone, for a start without a connection. */
+    fun savedStatus(raw: String?): RescueStatus? = raw?.let { runCatching { parseStatus(JSONObject(it)) }.getOrNull() }
+
     suspend fun acknowledgeMessage(token: String, id: String) = withContext(Dispatchers.IO) {
-        post(JSONObject().put("action", "read_message").put("message_id", id), token)
+        post(JSONObject().put("action", "ack_message").put("message_id", id), token)
     }
 
     suspend fun postRaw(token: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) { post(body, token) }
@@ -63,11 +70,17 @@ class RescueApi {
     private fun post(body: JSONObject, token: String?): JSONObject {
         val builder = Request.Builder().url(BuildConfig.TRACKER_API_URL).post(body.toString().toRequestBody("application/json".toMediaType()))
         if (!token.isNullOrBlank()) builder.header("x-device-token", token)
-        client.newCall(builder.build()).execute().use { response ->
-            val text = response.body?.string().orEmpty()
-            val json = runCatching { JSONObject(text) }.getOrElse { JSONObject().put("error", "Invalid server response") }
-            if (!response.isSuccessful || json.optBoolean("ok", true).not()) throw IllegalStateException(json.optString("error", "Request failed (${response.code})"))
-            return json
+        try {
+            client.newCall(builder.build()).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                // A hotspot sign-in page answers 200 with HTML. Only a JSON answer with ok = true counts as received.
+                val json = runCatching { JSONObject(text) }.getOrNull() ?: throw ApiException(if (response.isSuccessful) 0 else response.code, null, "The server did not answer properly")
+                if (!response.isSuccessful) throw ApiException(response.code, json.optString("code"), json.optString("error", "Request failed (${response.code})"))
+                if (!json.optBoolean("ok", false)) throw ApiException(0, null, json.optString("error", "The server did not confirm the request"))
+                return json
+            }
+        } catch (e: IOException) {
+            throw ApiException(0, null, "No connection to the server")
         }
     }
 
@@ -86,6 +99,7 @@ class RescueApi {
             val arr = json.optJSONArray("messages")
             if (arr != null) for (i in 0 until arr.length()) {
                 val m = arr.optJSONObject(i) ?: continue
+                if (!m.isNull("acknowledged_at")) continue
                 add(CommandMessage(
                     id = m.optString("id"),
                     message = m.optString("message"),

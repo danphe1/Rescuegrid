@@ -1,6 +1,7 @@
 package org.nepalscouts.rescuer.sync
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
@@ -10,6 +11,7 @@ import org.json.JSONObject
 import org.nepalscouts.rescuer.data.OfflineAction
 import org.nepalscouts.rescuer.data.RescueDatabase
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 object OfflineActionQueue {
     suspend fun enqueue(context: Context, type: String, payload: JSONObject): String {
@@ -35,10 +37,12 @@ object OfflineActionQueue {
             .build()
         val request = OneTimeWorkRequestBuilder<ActionSyncWorker>()
             .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 15, TimeUnit.SECONDS)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
             "rescuer-field-action-sync",
-            ExistingWorkPolicy.KEEP,
+            // A new action starts a fresh try instead of waiting for the back-off of an older one.
+            ExistingWorkPolicy.REPLACE,
             request
         )
     }

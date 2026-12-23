@@ -61,7 +61,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="ais-dev-xt2c5adrw4dkqjmbkmp7sp-342131114387.asia-southeast1.run.app" />
+                <data android:scheme="https" android:host="rawusa-rapid.vercel.app" android:pathPrefix="/rescuer" />
             </intent-filter>
         </activity>
 

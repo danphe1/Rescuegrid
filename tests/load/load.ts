@@ -3,7 +3,7 @@
 import { admin, call, command, field, org, rows, staff } from "../api/helpers.ts";
 import { sha256 } from "../../supabase/functions/_shared/crypto.ts";
 
-const PHONES = Number(Deno.env.get("PHONES") || 300), SECONDS = Number(Deno.env.get("SECONDS") || 30), EVERY = 3000;
+const PHONES = Number(Deno.env.get("PHONES") || 300), SECONDS = Number(Deno.env.get("LOAD_SECONDS") || 30), EVERY = 3000;
 const o = await org("Load"), chief = await staff(o.id, "org_admin");
 const teams = await rows(admin.from("rescue_teams").insert(Array.from({ length: 10 }, (_, i) => ({ name: `Load ${i}`, join_code_hash: crypto.randomUUID(), org_id: o.id, active: true }))).select("id"));
 const tokens = Array.from({ length: PHONES }, () => (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", ""));

@@ -23,7 +23,8 @@ class PttAudioService : Service() {
                 android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
             else 0
         )
-        return START_STICKY
+        // Android does not allow a microphone service to restart from the background.
+        return START_NOT_STICKY
     }
 
     private fun notification(team: String, state: String): Notification {

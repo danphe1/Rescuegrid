@@ -27,19 +27,24 @@ class SecureSessionStore(context: Context) {
         return generator.generateKey()
     }
 
-    fun saveDeviceToken(token: String) {
+    fun saveDeviceToken(token: String) = put("token", "iv", token)
+    fun deviceToken(): String? = get("token", "iv")
+    fun saveStatus(json: String) = put("status", "status_iv", json)
+    fun savedStatus(): String? = get("status", "status_iv")
+
+    private fun put(name: String, ivName: String, value: String) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
-        val encrypted = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
         prefs.edit()
-            .putString("token", Base64.encodeToString(encrypted, Base64.NO_WRAP))
-            .putString("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString(name, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            .putString(ivName, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
             .apply()
     }
 
-    fun deviceToken(): String? = runCatching {
-        val raw = prefs.getString("token", null) ?: return null
-        val iv = prefs.getString("iv", null) ?: return null
+    private fun get(name: String, ivName: String): String? = runCatching {
+        val raw = prefs.getString(name, null) ?: return null
+        val iv = prefs.getString(ivName, null) ?: return null
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)))
         String(cipher.doFinal(Base64.decode(raw, Base64.NO_WRAP)), Charsets.UTF_8)
@@ -51,5 +56,9 @@ class SecureSessionStore(context: Context) {
     fun lowData(): Boolean = prefs.getBoolean("low_data", true)
     fun setTrackingActive(active: Boolean) = prefs.edit().putBoolean("tracking_active", active).apply()
     fun trackingActive(): Boolean = prefs.getBoolean("tracking_active", false)
-    fun clear() = prefs.edit().clear().apply()
+
+    /** The phone number that the unsent records belong to. It stays after a sign-out by the server. */
+    fun owner(): String? = prefs.getString("owner", null)
+    fun setOwner(phone: String) = prefs.edit().putString("owner", phone).apply()
+    fun clear() = prefs.edit().clear().putString("owner", owner()).apply()
 }

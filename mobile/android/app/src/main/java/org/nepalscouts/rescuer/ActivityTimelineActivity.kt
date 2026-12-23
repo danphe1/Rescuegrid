@@ -46,11 +46,11 @@ class ActivityTimelineActivity : AppCompatActivity() {
                 }
                 val statusColor = when (item.state) {
                     "synced" -> Color.rgb(5, 110, 68)
-                    "failed" -> Color.rgb(180, 35, 35)
+                    "rejected" -> Color.rgb(180, 35, 35)
                     else -> Color.rgb(194, 120, 0)
                 }
                 root.addView(TextView(this@ActivityTimelineActivity).apply {
-                    text = "${item.type.uppercase()} · ${item.state.uppercase()}\n$detail\n${fmt.format(Date(item.capturedAt))}"
+                    text = "${item.type.uppercase()} · ${label(item.state)}\n$detail\n${fmt.format(Date(item.capturedAt))}"
                     textSize = 15f
                     setTextColor(Color.WHITE)
                     setBackgroundColor(statusColor)
@@ -59,6 +59,12 @@ class ActivityTimelineActivity : AppCompatActivity() {
             }
             root.addView(Button(this@ActivityTimelineActivity).apply { text = "BACK"; setOnClickListener { finish() } }, match(dp(56)))
         }
+    }
+
+    private fun label(state: String) = when (state) {
+        "synced" -> "RECEIVED BY SERVER"
+        "rejected" -> "REFUSED BY SERVER"
+        else -> "WAITING ON PHONE"
     }
 
     private fun heading(value: String) = root.addView(TextView(this).apply { text = value; textSize = 26f; setTextColor(Color.rgb(5, 93, 55)); setPadding(0, 0, 0, dp(12)) })

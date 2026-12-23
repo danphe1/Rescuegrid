@@ -8,6 +8,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import org.json.JSONObject
 import org.nepalscouts.rescuer.data.RescueDatabase
+import org.nepalscouts.rescuer.network.ApiException
 import org.nepalscouts.rescuer.network.RescueApi
 import org.nepalscouts.rescuer.security.SecureSessionStore
 import java.io.ByteArrayOutputStream
@@ -17,31 +18,30 @@ class EvidenceSyncWorker(appContext: Context, params: WorkerParameters) : Corout
     override suspend fun doWork(): Result {
         val token = SecureSessionStore(applicationContext).deviceToken() ?: return Result.failure()
         val dao = RescueDatabase.get(applicationContext).evidenceDao()
-        val item = dao.pending(1).firstOrNull() ?: return Result.success()
-        val file = File(item.localPath)
-        if (!file.exists()) {
-            dao.markFailed(item.id)
-            return Result.success()
+        while (true) {
+            val item = dao.pending(1).firstOrNull() ?: return Result.success()
+            val encoded = File(item.localPath).takeIf { it.exists() }?.let(::compressForUpload)
+            if (encoded == null) {
+                dao.markFailed(item.id)
+                continue
+            }
+            val payload = JSONObject()
+                .put("action", "mission_photo")
+                .put("client_event_id", item.id)
+                .put("photo_data_url", "data:image/jpeg;base64,$encoded")
+                .put("caption", item.category.replace('_', ' '))
+                .put("captured_at", item.capturedAt)
+            item.latitude?.let { payload.put("latitude", it) }
+            item.longitude?.let { payload.put("longitude", it) }
+            item.accuracy?.let { payload.put("accuracy", it) }
+            try {
+                RescueApi().postRaw(token, payload)
+                dao.markUploaded(item.id, System.currentTimeMillis())
+            } catch (e: ApiException) {
+                if (ActionRules.next("photo", e.status, e.code) != ActionRules.Next.REJECT) return Result.retry()
+                dao.markFailed(item.id)
+            }
         }
-
-        val encoded = compressForUpload(file) ?: return Result.retry()
-        val payload = JSONObject()
-            .put("action", "mission_photo")
-            .put("photo_data_url", "data:image/jpeg;base64,$encoded")
-            .put("caption", item.category.replace('_', ' '))
-            .put("captured_at", item.capturedAt)
-        item.latitude?.let { payload.put("latitude", it) }
-        item.longitude?.let { payload.put("longitude", it) }
-        item.accuracy?.let { payload.put("accuracy", it) }
-
-        return runCatching { RescueApi().postRaw(token, payload) }
-            .fold(
-                onSuccess = {
-                    dao.markUploaded(item.id, System.currentTimeMillis())
-                    if (dao.pending(1).isNotEmpty()) Result.retry() else Result.success()
-                },
-                onFailure = { Result.retry() }
-            )
     }
 
     private fun compressForUpload(file: File): String? {
@@ -56,10 +56,15 @@ class EvidenceSyncWorker(appContext: Context, params: WorkerParameters) : Corout
             bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
             bytes = out.toByteArray()
             quality -= 8
-        } while (bytes.size > 520_000 && quality >= 40)
+        } while (bytes.size > MAX_BYTES && quality >= 24)
         if (bitmap !== original) bitmap.recycle()
         original.recycle()
-        if (bytes.size > 560_000) return null
+        if (bytes.size > MAX_BYTES) return null
         return Base64.encodeToString(bytes, Base64.NO_WRAP)
+    }
+
+    private companion object {
+        /** The server accepts photos up to 500,000 bytes. */
+        const val MAX_BYTES = 480_000
     }
 }

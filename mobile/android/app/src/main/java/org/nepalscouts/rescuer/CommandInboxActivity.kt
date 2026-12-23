@@ -39,7 +39,7 @@ class CommandInboxActivity : AppCompatActivity() {
                     root.removeAllViews(); heading("Command Inbox")
                     if (status.messages.isEmpty()) info("No unread Command messages.")
                     status.messages.forEach { m ->
-                        val urgent = m.priority.equals("urgent", true) || m.priority.equals("high", true)
+                        val urgent = m.priority.equals("urgent", true) || m.priority.equals("emergency", true) || m.priority.equals("high", true)
                         root.addView(TextView(this@CommandInboxActivity).apply {
                             text = "${if (urgent) "URGENT · " else ""}${m.message}\n${m.createdAt ?: ""}"
                             textSize = 16f
