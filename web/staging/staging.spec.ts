@@ -58,3 +58,14 @@ test('public pages and security headers are there', async ({ request }) => {
   expect(h['content-security-policy']).toContain("frame-ancestors 'none'")
   expect(h['strict-transport-security']).toBeTruthy()
 })
+
+test('both apps can be installed', async ({ page }) => {
+  for (const [path, name] of [['/rescuer', 'Nepal Scouts Rescue'], ['/command', 'Rescue Command']]) {
+    await page.goto(path)
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+    const cdp = await page.context().newCDPSession(page)
+    await expect.poll(async () => JSON.parse((await cdp.send('Page.getAppManifest')).data || '{}').name).toBe(name)
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors')
+    expect(installabilityErrors.map((e) => e.errorId).filter((id) => id !== 'in-incognito')).toEqual([])
+  }
+})

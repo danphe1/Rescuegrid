@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
+    id("org.jetbrains.kotlin.kapt")
 }
 
 android {
@@ -41,6 +42,8 @@ android {
 
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 
+kapt { correctErrorTypes = true }
+
 dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
@@ -59,7 +62,8 @@ dependencies {
     // The push-to-talk library fixes this version. Its Gradle plugin needs a newer Android build tool,
     // so the two Hilt classes name their generated base class themselves.
     implementation("com.google.dagger:hilt-android:2.59.2")
-    ksp("com.google.dagger:hilt-android-compiler:2.59.2")
+    // KSP cannot read some nested classes of the push-to-talk library, so Hilt uses the Java processor.
+    kapt("com.google.dagger:hilt-android-compiler:2.59.2")
 
     testImplementation("junit:junit:4.13.2")
 }
