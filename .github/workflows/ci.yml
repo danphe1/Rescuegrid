@@ -86,3 +86,34 @@ jobs:
           path: |
             mobile/android/app/build/outputs/apk/debug/*.apk
             mobile/android/app/build/reports
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: google-play-unsigned-app
+          if-no-files-found: error
+          path: mobile/android-play-wrapper/app/build/outputs/bundle/release/*.aab
+
+  signing-script:
+    needs: scan
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Sign a stand-in file with a throwaway key
+        shell: pwsh
+        env: { RG_STOREPASS: throwaway-test-key }
+        run: |
+          $env:JAVA_HOME = $env:JAVA_HOME_17_X64; $dir = New-Item -ItemType Directory "$env:RUNNER_TEMP\sign here"; Set-Location $dir
+          Set-Content a.txt test; & "$env:JAVA_HOME\bin\jar" cf app.aab a.txt
+          & "$env:JAVA_HOME\bin\keytool" -genkeypair -keystore key.jks -alias up -keyalg RSA -keysize 2048 -dname CN=Test -storepass:env RG_STOREPASS
+          & "$env:GITHUB_WORKSPACE\mobile\android-play-wrapper\sign-aab.bat" "$dir\app.aab" "$dir\key.jks" up
+          if ($LASTEXITCODE -ne 2) { throw "Expected the warning about another key, got $LASTEXITCODE" }
+          & "$env:JAVA_HOME\bin\jarsigner" -verify app-signed.aab; if ($LASTEXITCODE -ne 0) { throw 'Not signed' }
+          $bat = Get-Content "$env:GITHUB_WORKSPACE\mobile\android-play-wrapper\sign-aab.bat" -Raw
+          $own = (& "$env:JAVA_HOME\bin\keytool" -printcert -jarfile app-signed.aab | Select-String 'SHA256: (\S+)').Matches[0].Groups[1].Value
+          Set-Content -NoNewline own.bat ($bat -replace 'EXPECTED=[0-9A-F:]+', "EXPECTED=$own")
+          & .\own.bat "$dir\app.aab" "$dir\key.jks" up
+          if ($LASTEXITCODE -ne 0) { throw "Expected success, got $LASTEXITCODE" }
+          & .\own.bat "$dir\missing.aab" "$dir\key.jks" up
+          if ($LASTEXITCODE -ne 1) { throw 'A missing file must fail' }
+          exit 0

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useLayoutEffect, useMemo, useState } from 'react'
 import { Activity, Languages, Map as MapIcon, Navigation, UserRound } from 'lucide-react'
 import './field.css'
 import { configured } from '../shared/http'
@@ -20,6 +20,7 @@ export default function FieldApp() {
 function Shell({ lang: { lang, setLang, t } }: { lang: { lang: Lang; setLang: (l: Lang) => void; t: ReturnType<typeof translator> } }) {
   const f = useField()
   const [screen, go] = useState<Screen>('home')
+  useLayoutEffect(() => { scrollTo(0, 0) }, [screen]) // Otherwise a page opens halfway down, with its first choices hidden.
   const languageButton = <button type="button" onClick={() => setLang(lang === 'en' ? 'ne' : 'en')}><Languages size={17} /> {lang === 'en' ? 'नेपाली' : 'English'}</button>
 
   if (!configured) return <Blank text="This app has no server address. Contact Rescue Command." />

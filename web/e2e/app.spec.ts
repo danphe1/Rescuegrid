@@ -282,3 +282,14 @@ test('the screen stays on only during a mission, and only if wanted', async ({ b
   await p.getByRole('button', { name: 'End mission' }).click()
   await expect.poll(locks).toBe(0)
 })
+
+test('each page opens at its top', async ({ browser }) => {
+  const r = await rescuer(admin), p = await phone(browser)
+  await p.setViewportSize({ width: 360, height: 560 })
+  await openField(p, r)
+  await p.evaluate(() => scrollTo(0, 1e5))
+  expect(await p.evaluate(() => scrollY)).toBeGreaterThan(50)
+  await p.getByRole('button', { name: 'Check in' }).click()
+  await expect(p.getByRole('heading', { name: 'Check in' })).toBeInViewport()
+  expect(await p.evaluate(() => scrollY)).toBe(0)
+})
