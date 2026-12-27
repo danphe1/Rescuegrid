@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 /** Collects what the browser blocked or could not load, such as a CSP or CORS problem. */
 function problems(page: Page) {
   const found: string[] = []
-  page.on('console', (m) => { if (m.type() === 'error' && /Content Security Policy|CORS|Failed to fetch|net::ERR/.test(m.text())) found.push(m.text()) })
+  page.on('console', (m) => { if (m.type() === 'error' && /Content Security Policy|CORS|blocked|Failed to fetch|net::ERR/.test(m.text())) found.push(m.text()) })
   page.on('pageerror', (e) => found.push(e.message))
   return found
 }
@@ -16,6 +16,8 @@ test('Responder loads and reaches the staging server', async ({ page }) => {
   await page.getByLabel('Rescuer code').fill('not-a-real-code')
   const answer = page.waitForResponse((r) => r.url().includes('/functions/v1/rescue-tracker-api') && r.request().method() === 'POST')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('alert').first()).toBeVisible()
+  expect(bad).toEqual([]) // Says why, when the browser blocks the request.
   const r = await answer
   expect(new URL(r.url()).host).toBe('rnfenybrgqhtsxnpouzw.supabase.co')
   expect(r.status()).toBe(403)
