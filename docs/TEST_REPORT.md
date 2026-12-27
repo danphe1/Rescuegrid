@@ -15,6 +15,7 @@
 | Upgrade, backup, restore, rollback | `scripts/stack/migration_test.sh` | 9 of 9, on a copy of the live structure |
 | Staging server | action `smoke` of `staging-ops` | 25 of 25 |
 | Staging website | workflow "Staging check" | 6 of 6: both apps reach the server and can be installed, Responder opens offline, a map tile loads, security headers |
+| Upload package for normal web hosting | `scripts/build-upload.sh`, Apache 2.4, workflow "Staging check" | 6 of 6 against the staging server, 27 December 2026. Not yet uploaded to a real host. |
 | Play Store wrapper | CI job "android" | Builds, unsigned |
 | Native Android app | CI job "android" | Unit tests, lint and staging build pass at commit `3d0478d`. Not run on a phone. |
 
