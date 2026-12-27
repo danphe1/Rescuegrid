@@ -18,13 +18,15 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
         working-directory: web
-      - run: npx playwright test --config playwright.staging.config.ts --trace off
-        working-directory: web
-      - name: The upload package on Apache, against the staging server
+      # Started first: a new container changes the network, and Chrome then drops its open requests.
+      - name: Serve the upload package on Apache
         env:
           VITE_SUPABASE_URL: https://rnfenybrgqhtsxnpouzw.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_vpxRvbwnPHAcgpxnw4P8NA_M_PuCp-Y
-        run: |
-          scripts/build-upload.sh /tmp/upload.zip
-          scripts/serve-upload.sh /tmp/upload.zip
-          cd web && STAGING_URL=http://127.0.0.1:8080 npx playwright test --config playwright.staging.config.ts --trace off
+        run: scripts/build-upload.sh /tmp/upload.zip && scripts/serve-upload.sh /tmp/upload.zip
+      - run: npx playwright test --config playwright.staging.config.ts --trace off
+        working-directory: web
+      - name: The upload package, against the staging server
+        env: { STAGING_URL: 'http://127.0.0.1:8080' }
+        run: npx playwright test --config playwright.staging.config.ts --trace off
+        working-directory: web
