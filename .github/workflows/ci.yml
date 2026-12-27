@@ -1,0 +1,119 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs first and executes nothing from the project, so malware is found before any project code runs.
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: scripts/scan-tree.sh
+
+  web-and-server:
+    needs: scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_PUBLISHABLE_KEY: local-test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: Install
+        run: |
+          npm ci --prefix web --ignore-scripts
+          npm install --global deno@2.9.10
+      - name: Check, lint, unit test and build the web app
+        working-directory: web
+        run: npm run typecheck && npm run lint && npm test && npm audit --audit-level=high && npm run build
+      - name: Type-check the server
+        run: deno check --config supabase/functions/deno.json supabase/functions/rescue-*/index.ts
+      - name: Start the local backend
+        run: scripts/stack/up.sh
+      - name: Server tests
+        run: scripts/stack/test.sh
+      - name: Load check
+        run: LOAD_SECONDS=20 scripts/stack/load.sh
+      - name: Browser tests
+        working-directory: web
+        run: npx playwright install --with-deps chromium && npm run e2e -- --trace off
+        env:
+          CI: 'true'
+      - name: Database upgrade, backup, restore and rollback
+        run: scripts/stack/migration_test.sh
+      - if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: test-results
+          path: |
+            web/test-results
+            .stack/gateway.log
+
+  android:
+    needs: scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Set up the Android 36 SDK
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' > /dev/null
+          curl -sSfLo /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.13-bin.zip
+          echo "20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  /tmp/gradle.zip" | sha256sum -c
+          unzip -q /tmp/gradle.zip -d /tmp && echo /tmp/gradle-8.13/bin >> "$GITHUB_PATH"
+      - name: Native app, unit tests, lint and staging APK
+        run: gradle -p mobile/android :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:compileReleaseKotlin --continue
+      - name: Play Store wrapper
+        if: ${{ !cancelled() }}
+        run: gradle -p mobile/android-play-wrapper :app:assembleDebug :app:bundleRelease --continue
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: android-staging-test-build
+          path: |
+            mobile/android/app/build/outputs/apk/debug/*.apk
+            mobile/android/app/build/reports
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: google-play-unsigned-app
+          if-no-files-found: error
+          path: mobile/android-play-wrapper/app/build/outputs/bundle/release/*.aab
+
+  signing-script:
+    needs: scan
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Sign a stand-in file with a throwaway key
+        shell: pwsh
+        env: { RG_STOREPASS: throwaway-test-key }
+        run: |
+          $env:JAVA_HOME = $env:JAVA_HOME_17_X64; $dir = New-Item -ItemType Directory "$env:RUNNER_TEMP\sign here"; Set-Location $dir
+          Set-Content a.txt test; & "$env:JAVA_HOME\bin\jar" cf app.aab a.txt
+          & "$env:JAVA_HOME\bin\keytool" -genkeypair -keystore key.jks -alias up -keyalg RSA -keysize 2048 -dname CN=Test -storepass:env RG_STOREPASS
+          & "$env:GITHUB_WORKSPACE\mobile\android-play-wrapper\sign-aab.bat" "$dir\app.aab" "$dir\key.jks" up
+          if ($LASTEXITCODE -ne 2) { throw "Expected the warning about another key, got $LASTEXITCODE" }
+          & "$env:JAVA_HOME\bin\jarsigner" -verify app-signed.aab; if ($LASTEXITCODE -ne 0) { throw 'Not signed' }
+          $bat = Get-Content "$env:GITHUB_WORKSPACE\mobile\android-play-wrapper\sign-aab.bat" -Raw
+          $own = (& "$env:JAVA_HOME\bin\keytool" -printcert -jarfile app-signed.aab | Select-String 'SHA256: (\S+)').Matches[0].Groups[1].Value
+          [IO.File]::WriteAllText("$dir\own.bat", ($bat -replace 'EXPECTED=[0-9A-F:]+', "EXPECTED=$own"))
+          & .\own.bat "$dir\app.aab" "$dir\key.jks" up
+          if ($LASTEXITCODE -ne 0) { throw "Expected success, got $LASTEXITCODE" }
+          & .\own.bat "$dir\missing.aab" "$dir\key.jks" up
+          if ($LASTEXITCODE -ne 1) { throw 'A missing file must fail' }
+          exit 0
