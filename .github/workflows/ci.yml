@@ -111,7 +111,7 @@ jobs:
           & "$env:JAVA_HOME\bin\jarsigner" -verify app-signed.aab; if ($LASTEXITCODE -ne 0) { throw 'Not signed' }
           $bat = Get-Content "$env:GITHUB_WORKSPACE\mobile\android-play-wrapper\sign-aab.bat" -Raw
           $own = (& "$env:JAVA_HOME\bin\keytool" -printcert -jarfile app-signed.aab | Select-String 'SHA256: (\S+)').Matches[0].Groups[1].Value
-          Set-Content -NoNewline own.bat ($bat -replace 'EXPECTED=[0-9A-F:]+', "EXPECTED=$own")
+          [IO.File]::WriteAllText("$dir\own.bat", ($bat -replace 'EXPECTED=[0-9A-F:]+', "EXPECTED=$own"))
           & .\own.bat "$dir\app.aab" "$dir\key.jks" up
           if ($LASTEXITCODE -ne 0) { throw "Expected success, got $LASTEXITCODE" }
           & .\own.bat "$dir\missing.aab" "$dir\key.jks" up
