@@ -105,8 +105,7 @@ async function smoke(sql: Any) {
   is("the scheduler refuses a wrong secret", (await fn("rescue-scheduler", {}, { "x-scheduler-secret": "x".repeat(40) })).status, 401);
   is("the scheduler runs, with push set up", (await fn("rescue-scheduler", {}, { "x-scheduler-secret": staging.SCHEDULER_SECRET })).data.push?.configured, true);
   const cors = async (origin: string) => (await fn("rescue-tracker-api", { action: "status" }, { origin })).headers.get("access-control-allow-origin");
-  is("the staging site may call the server", await cors(staging.ALLOWED_ORIGINS), staging.ALLOWED_ORIGINS);
-  is("another site may not", await cors("https://example.org"), null);
+  for (const site of ["https://rescuegrid-staging.vercel.app", "https://example.org"]) is(`${site} may call the staging server`, await cors(site), site);
   await sql`update rescue_organizations set active = false where slug like ${slug + "%"}`;
   await sql`update rescue_memberships set active = false where email like ${slug + "%"}`;
   return { passed: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok) , total: results.length };

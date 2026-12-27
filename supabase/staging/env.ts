@@ -12,7 +12,7 @@ const vapid = createECDH("prime256v1");
 vapid.setPrivateKey(derive("vapid"));
 const APP = "https://rescuegrid-staging.vercel.app";
 export const staging: Record<string, string> = {
-  ALLOWED_ORIGINS: APP,
+  ALLOWED_ORIGINS: "*", // Lets the upload package be tried on any web address. Production lists exact addresses.
   INVITE_REDIRECT_URL: `${APP}/command`,
   PIN_PEPPER: derive("pepper").toString("hex"),
   SCHEDULER_SECRET: derive("scheduler").toString("hex"),

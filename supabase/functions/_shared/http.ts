@@ -14,7 +14,8 @@ export function corsHeaders(req: Request): Record<string, string> {
     "access-control-max-age": "600",
     vary: "origin",
   };
-  if (origin && allowed.includes(origin)) headers["access-control-allow-origin"] = origin;
+  // "*" is for staging. No cookies are used, so another site still cannot act for a signed-in person.
+  if (origin && (allowed.includes(origin) || allowed.includes("*"))) headers["access-control-allow-origin"] = origin;
   return headers;
 }
 

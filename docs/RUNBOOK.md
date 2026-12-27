@@ -6,6 +6,9 @@ Staging is a separate Supabase project (`rnfenybrgqhtsxnpouzw`) and a separate V
 - Its functions import this repository at one full commit SHA, so a later push cannot change them. `supabase/staging/env.ts` derives the staging secrets inside the project.
 - To update: push, deploy each function again with the new SHA, deploy the Vercel project from the same SHA, then run the `smoke` action of `staging-ops` and the "Staging check" workflow.
 
+## Web app on normal web hosting
+`scripts/build-upload.sh` makes a ZIP for cPanel, WHM or Hostinger. Only the web pages move there, the server stays on Supabase. Extract it into the document root of a domain or subdomain of its own, not into a folder of another site, and switch on HTTPS. In production, add the address to `ALLOWED_ORIGINS`. `scripts/serve-upload.sh` tries the ZIP on Apache.
+
 ## Release to production
 Needs the owner's approval of the exact commit. Do it at a quiet time, with no mission or SOS open.
 
